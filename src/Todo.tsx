@@ -1,17 +1,23 @@
-import { useEffect, useState } from "react";
-
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Button } from "@/components/ui/Button";
 import { Trash2Icon } from "lucide-react";
 
-// eslint-disable-next-line
-function Todo({ todo: externalTodo, onRemove, onComplete }: any) {
-  const [todo, setTodo] = useState<any>(); // eslint-disable-line
+type TodoPriority = "low" | "medium" | "high";
 
-  useEffect(() => {
-    setTodo(externalTodo);
-  }, [externalTodo]);
+export interface TodoItem {
+  id: string;
+  completed: boolean;
+  title: string;
+  priority: TodoPriority;
+}
 
+export interface TodoProps {
+  onRemove?: (id: string) => void;
+  onComplete?: (id: string) => void;
+  todo?: TodoItem | null;
+}
+
+function Todo({ todo, onRemove, onComplete }: TodoProps) {
   if (!todo) {
     return null;
   }
@@ -23,7 +29,7 @@ function Todo({ todo: externalTodo, onRemove, onComplete }: any) {
       <Checkbox
         id={`task-${todo.id}`}
         checked={todo.completed}
-        onCheckedChange={() => onComplete(todo.id)}
+        onCheckedChange={() => onComplete?.(todo.id)}
       />
       <label
         htmlFor={`task-${todo.id}`}
@@ -46,7 +52,7 @@ function Todo({ todo: externalTodo, onRemove, onComplete }: any) {
       >
         {todo.priority}
       </div>
-      <Button variant="ghost" size="icon" onClick={() => onRemove(todo.id)}>
+      <Button variant="ghost" size="icon" onClick={() => onRemove?.(todo.id)}>
         <Trash2Icon className="w-4 h-4" />
       </Button>
     </li>

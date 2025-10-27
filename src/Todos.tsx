@@ -15,32 +15,24 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+} from "@/components/ui/Card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 
-import Todo from "@/Todo";
+import Todo, { TodoItem } from "@/Todo";
 
 import useUserId from "@/hooks/useUser";
-
-type Todo = {
-  id: string;
-  title: string;
-  completed: boolean;
-  priority: "high" | "medium" | "low";
-};
-
 function Todos() {
-  const [todos, setTodos] = useState<Todo[]>();
-  const [completedTodos, setCompletedTodos] = useState<Todo[]>([]);
+  const [todos, setTodos] = useState<TodoItem[]>();
+  const [completedTodos, setCompletedTodos] = useState<TodoItem[]>([]);
   const userId = useUserId();
   const [newTask, setNewTask] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState("medium");
@@ -90,7 +82,7 @@ function Todos() {
         const todos = collection.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
-        })) as Todo[];
+        })) as TodoItem[];
         setTodos(todos);
       },
     );
