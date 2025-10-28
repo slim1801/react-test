@@ -9,6 +9,7 @@ export interface TodoItem {
   completed: boolean;
   title: string;
   priority: TodoPriority;
+  created: number;
 }
 
 export interface TodoProps {
@@ -42,7 +43,7 @@ function Todo({ todo, onRemove, onComplete }: TodoProps) {
         {todo.title}
       </label>
       <div
-        className={`rounded-md px-2 py-1 text-xs font-medium invisible md:visible ${
+        className={`rounded-md px-2 py-1 text-xs font-medium ${
           todo.priority === "high"
             ? "bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400"
             : todo.priority === "medium"

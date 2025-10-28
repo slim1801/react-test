@@ -6,8 +6,9 @@ import {
   deleteDoc,
   doc,
   updateDoc,
+  Timestamp,
 } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Card,
   CardContent,
@@ -32,12 +33,15 @@ import Todo, { TodoItem } from "@/Todo";
 import useUserId from "@/hooks/useUser";
 function Todos() {
   const [todos, setTodos] = useState<TodoItem[]>();
-  const [completedTodos, setCompletedTodos] = useState<TodoItem[]>([]);
   const userId = useUserId();
   const [newTask, setNewTask] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState("medium");
 
-  function onAddTodo() {
+  const sortedTodos = useMemo(() => {
+    return todos?.sort((a, b) => a.created - b.created);
+  }, [todos]);
+
+  const onAddTodo = useCallback(() => {
     if (!userId) {
       return;
     }
@@ -46,29 +50,36 @@ function Todos() {
       title: newTask,
       completed: false,
       priority: newTaskPriority,
+      created: Timestamp.now().seconds,
     });
 
     setNewTask("");
-    setNewTaskPriority("medium");
-  }
+    // setNewTaskPriority("medium");
+  }, [userId, newTaskPriority, newTask]);
 
-  function onRemoveTodo(todoId: string) {
-    if (!userId) {
-      return;
-    }
+  const onRemoveTodo = useCallback(
+    (todoId: string) => {
+      if (!userId) {
+        return;
+      }
 
-    deleteDoc(doc(db, "users", userId, "todos", todoId));
-  }
+      deleteDoc(doc(db, "users", userId, "todos", todoId));
+    },
+    [userId],
+  );
 
-  function onCompleteTodo(todoId: string) {
-    if (!userId) {
-      return;
-    }
+  const onCompleteTodo = useCallback(
+    (todoId: string) => {
+      if (!userId) {
+        return;
+      }
 
-    updateDoc(doc(db, "users", userId, "todos", todoId), {
-      completed: true,
-    });
-  }
+      updateDoc(doc(db, "users", userId, "todos", todoId), {
+        completed: true,
+      });
+    },
+    [userId],
+  );
 
   useEffect(() => {
     if (!userId) {
@@ -86,15 +97,14 @@ function Todos() {
         setTodos(todos);
       },
     );
+
+    return _unsubscribe;
   }, [userId]);
 
-  useEffect(() => {
-    if (!todos) {
-      return;
-    }
-
-    setCompletedTodos(todos.filter((todo) => todo.completed));
-  }, [todos]);
+  const completedTodos = useMemo(
+    () => sortedTodos?.filter((todo) => todo.completed),
+    [sortedTodos],
+  );
 
   return (
     <Card className="w-full md:w-[60%] mx-auto">
@@ -123,7 +133,7 @@ function Todos() {
           </TabsContent>
           <TabsContent value={"completed"}>
             <ul className={"list-none space-y-2"}>
-              {completedTodos.map((todo) => (
+              {completedTodos?.map((todo) => (
                 <Todo
                   key={todo.id}
                   todo={todo}
@@ -134,8 +144,7 @@ function Todos() {
             </ul>
           </TabsContent>
         </Tabs>
-
-        <div className="flex gap-2 w-full mt-4">
+        <form className="flex gap-2 w-full mt-4">
           <Input
             type="text"
             placeholder="Add a new task"
@@ -155,8 +164,10 @@ function Todos() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={onAddTodo}>Add</Button>
-        </div>
+          <Button onClick={onAddTodo} type="submit" disabled={!newTask}>
+            Add
+          </Button>
+        </form>
       </CardFooter>
     </Card>
   );
