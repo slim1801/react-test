@@ -29,6 +29,4 @@ const signIn = () => {
   return signInAnonymously(auth);
 };
 
-signIn();
-
 export { app, db, auth, signIn };
