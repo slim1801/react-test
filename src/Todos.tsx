@@ -7,8 +7,11 @@ import {
   doc,
   updateDoc,
   Timestamp,
+  FirestoreDataConverter,
+  QueryDocumentSnapshot,
+  DocumentData,
 } from "firebase/firestore";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Card,
   CardContent,
@@ -30,12 +33,30 @@ import {
 
 import Todo, { TodoItem } from "@/Todo";
 
+const todoConverter: FirestoreDataConverter<TodoItem> = {
+  fromFirestore: (snapshot: QueryDocumentSnapshot<DocumentData>): TodoItem => {
+    const data = snapshot.data();
+    return {
+      id: snapshot.id,
+      title: data.title,
+      completed: data.completed,
+      priority: data.priority,
+      created: data.created,
+    };
+  },
+  toFirestore: (todo: TodoItem): DocumentData => {
+    const { id, ...rest } = todo;
+    return rest;
+  },
+};
+
 import useUserId from "@/hooks/useUser";
 function Todos() {
   const [todos, setTodos] = useState<TodoItem[]>();
   const userId = useUserId();
   const [newTask, setNewTask] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState("medium");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const sortedTodos = useMemo(() => {
     return todos?.sort((a, b) => a.created - b.created);
@@ -54,7 +75,7 @@ function Todos() {
     });
 
     setNewTask("");
-    // setNewTaskPriority("medium");
+    inputRef.current?.focus();
   }, [userId, newTaskPriority, newTask]);
 
   const onRemoveTodo = useCallback(
@@ -69,13 +90,13 @@ function Todos() {
   );
 
   const onCompleteTodo = useCallback(
-    (todoId: string) => {
+    (todoId: string, checked: boolean) => {
       if (!userId) {
         return;
       }
 
       updateDoc(doc(db, "users", userId, "todos", todoId), {
-        completed: true,
+        completed: checked,
       });
     },
     [userId],
@@ -87,13 +108,9 @@ function Todos() {
     }
 
     const _unsubscribe = onSnapshot(
-      collection(db, "users", userId, "todos"),
+      collection(db, "users", userId, "todos").withConverter(todoConverter),
       (collection) => {
-        // NOTE: types are wrong here
-        const todos = collection.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })) as TodoItem[];
+        const todos = collection.docs.map((doc) => ({ ...doc.data() }));
         setTodos(todos);
       },
     );
@@ -126,7 +143,7 @@ function Todos() {
                   key={todo.id}
                   todo={todo}
                   onRemove={onRemoveTodo}
-                  onComplete={onCompleteTodo}
+                  completeChecked={onCompleteTodo}
                 />
               ))}
             </ul>
@@ -138,7 +155,7 @@ function Todos() {
                   key={todo.id}
                   todo={todo}
                   onRemove={onRemoveTodo}
-                  onComplete={onCompleteTodo}
+                  completeChecked={onCompleteTodo}
                 />
               ))}
             </ul>
@@ -146,6 +163,7 @@ function Todos() {
         </Tabs>
         <form className="flex gap-2 w-full mt-4">
           <Input
+            ref={inputRef}
             type="text"
             placeholder="Add a new task"
             value={newTask}

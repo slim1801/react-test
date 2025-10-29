@@ -14,11 +14,11 @@ export interface TodoItem {
 
 export interface TodoProps {
   onRemove?: (id: string) => void;
-  onComplete?: (id: string) => void;
+  completeChecked?: (id: string, checked: boolean) => void;
   todo?: TodoItem | null;
 }
 
-function Todo({ todo, onRemove, onComplete }: TodoProps) {
+function Todo({ todo, onRemove, completeChecked }: TodoProps) {
   if (!todo) {
     return null;
   }
@@ -30,7 +30,7 @@ function Todo({ todo, onRemove, onComplete }: TodoProps) {
       <Checkbox
         id={`task-${todo.id}`}
         checked={todo.completed}
-        onCheckedChange={() => onComplete?.(todo.id)}
+        onCheckedChange={() => completeChecked?.(todo.id, !todo.completed)}
       />
       <label
         htmlFor={`task-${todo.id}`}
